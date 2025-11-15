@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Gerador de Ícones PWA</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        .info {
+            background: #e0f2fe;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        canvas {
+            border: 1px solid #ddd;
+            margin: 10px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Gerador de Ícones PWA</h1>
+        <div class="info">
+            <p><strong>Instruções:</strong></p>
+            <ol>
+                <li>Clique no botão "Gerar Ícones" abaixo</li>
+                <li>Os ícones serão gerados e baixados automaticamente</li>
+                <li>Crie uma pasta chamada "icons" na raiz do projeto</li>
+                <li>Mova todos os arquivos PNG baixados para a pasta "icons"</li>
+            </ol>
+        </div>
+        
+        <button onclick="generateIcons()">🎨 Gerar Ícones</button>
+        <button onclick="downloadAll()">📥 Baixar Todos</button>
+        
+        <div id="preview"></div>
+    </div>
+
+    <script>
+        const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+        const icons = [];
+
+        function generateIcons() {
+            const preview = document.getElementById('preview');
+            preview.innerHTML = '<h2>Ícones Gerados:</h2>';
+            
+            sizes.forEach(size => {
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                
+                // Gradiente de fundo
+                const gradient = ctx.createLinearGradient(0, 0, size, size);
+                gradient.addColorStop(0, '#3b82f6');
+                gradient.addColorStop(1, '#8b5cf6');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(0, 0, size, size);
+                
+                // Círculo branco
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath();
+                ctx.arc(size/2, size/2, size * 0.35, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Texto "✓" ou emoji de checklist
+                ctx.fillStyle = 'white';
+                ctx.font = `bold ${size * 0.4}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('✓', size/2, size/2);
+                
+                // Adicionar ao preview
+                const div = document.createElement('div');
+                div.style.display = 'inline-block';
+                div.style.margin = '10px';
+                div.style.textAlign = 'center';
+                div.innerHTML = `<canvas width="${size}" height="${size}"></canvas><br><small>${size}x${size}</small>`;
+                const previewCanvas = div.querySelector('canvas');
+                previewCanvas.width = size;
+                previewCanvas.height = size;
+                previewCanvas.getContext('2d').drawImage(canvas, 0, 0);
+                preview.appendChild(div);
+                
+                icons.push({ canvas, size });
+            });
+            
+            // Baixar todos automaticamente
+            setTimeout(downloadAll, 500);
+        }
+
+        function downloadAll() {
+            icons.forEach(({ canvas, size }) => {
+                canvas.toBlob((blob) => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `icon-${size}x${size}.png`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                });
+            });
+        }
+    </script>
+</body>
+</html>

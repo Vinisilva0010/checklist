@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="description" content="Organize seu dia com um checklist moderno e interativo com efeitos 3D">
+    <meta name="theme-color" content="#3b82f6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Checklist 3D">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Apple Touch Icons -->
+    <link rel="apple-touch-icon" href="icons/icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152x152.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-192x192.png">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-96x96.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="icons/icon-96x96.png">
+    
+    <title>Checklist Diário 3D - Organize seu Dia</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide-react/dist/umd/lucide-react.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Background Total com Parallax e Efeito Câmera */
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .background-image {
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 120%;
+            height: 120%;
+            background-image: url('/image/imagem_fundo.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: transform 0.1s ease-out;
+            will-change: transform;
+        }
+
+        /* Responsividade Mobile */
+        @media (max-width: 640px) {
+            .background-image {
+                transition: transform 0.3s ease-out;
+            }
+
+            .card-3d:hover {
+                transform: translateY(-2px);
+            }
+
+            .task-card-3d:hover {
+                transform: translateY(-2px) scale(1.01);
+            }
+
+            .stat-card {
+                min-width: 80px !important;
+                padding: 0.75rem !important;
+            }
+
+            .stat-card .text-2xl {
+                font-size: 1.25rem;
+            }
+
+            .category-badge {
+                font-size: 0.65rem;
+                padding: 0.2rem 0.5rem;
+            }
+
+            /* Melhorar toque em mobile */
+            button, .task-item {
+                -webkit-tap-highlight-color: rgba(0, 0, 0, 0.1);
+                touch-action: manipulation;
+            }
+
+            /* Ajustar espaçamentos */
+            .min-h-screen {
+                padding: 1rem !important;
+            }
+
+            header .card-glass {
+                padding: 1rem !important;
+            }
+
+            h1 {
+                font-size: 1.75rem !important;
+            }
+
+            /* Formulário mobile */
+            #task-form {
+                grid-template-columns: 1fr !important;
+            }
+
+            #task-form input,
+            #task-form select,
+            #task-form button {
+                width: 100%;
+            }
+
+            /* Filtros mobile */
+            .grid.grid-cols-1.md\\:grid-cols-4 {
+                grid-template-columns: 1fr !important;
+            }
+
+            /* Estatísticas em coluna no mobile */
+            header .flex.gap-4 {
+                flex-wrap: wrap;
+                justify-content: center;
+                width: 100%;
+            }
+        }
+
+        /* Safe area para iPhone X e superiores */
+        @supports (padding: max(0px)) {
+            body {
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+
+        .background-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(0.5px);
+        }
+
+        /* Efeitos 3D */
+        .card-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.3s ease;
+            perspective: 1000px;
+        }
+
+        .card-3d:hover {
+            transform: translateY(-5px) rotateX(2deg) rotateY(2deg);
+        }
+
+        .task-card-3d {
+            transform-style: preserve-3d;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .task-card-3d:hover {
+            transform: translateY(-3px) rotateX(1deg) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Glassmorphism Melhorado */
+        .card-glass {
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-glass-dark {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(15px) saturate(180%);
+            -webkit-backdrop-filter: blur(15px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Animações */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(1deg); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.8); }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px) rotateX(-10deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) rotateX(0deg);
+            }
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .float-animation {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .priority-alta-pending {
+            animation: pulse-glow 2s infinite;
+        }
+
+        /* Scrollbar Customizada */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Efeito de Partículas */
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-float 10s infinite;
+        }
+
+        @keyframes particle-float {
+            0% {
+                transform: translateY(100vh) translateX(0) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100px) translateX(100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Estatísticas */
+        .stat-card {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(139, 92, 246, 0.3));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* Input com efeito 3D */
+        .input-3d {
+            transition: all 0.3s ease;
+            transform-style: preserve-3d;
+        }
+
+        .input-3d:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.4);
+        }
+
+        /* Badge de Categoria */
+        .category-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        /* Drag and Drop */
+        .dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+        }
+
+        .drop-zone {
+            min-height: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone.drag-over {
+            background: rgba(59, 130, 246, 0.2);
+            border: 2px dashed rgba(59, 130, 246, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <!-- Background com Efeito Parallax -->
+    <div class="background-container" id="backgroundContainer">
+        <div class="background-image" id="backgroundImage"></div>
+        <div class="background-overlay"></div>
+    </div>
+
+    <!-- Container Principal -->
+    <div class="min-h-screen p-4 md:p-8 relative z-10">
+        
+        <!-- Header com Estatísticas -->
+        <header class="max-w-6xl mx-auto mb-6">
+            <div class="card-glass rounded-2xl p-6 card-3d">
+                <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                    <h1 class="text-4xl md:text-5xl font-black text-white drop-shadow-2xl float-animation">
+                        ✨ Checklist Diário 3D
+                    </h1>
+                    <div class="flex gap-4">
+                        <div class="stat-card rounded-xl p-4 text-center min-w-[100px]">
+                            <div class="text-2xl font-bold text-white" id="total-tasks">0</div>
+                            <div class="text-xs text-white/80">Total</div>
+                        </div>
+                        <div class="stat-card rounded-xl p-4 text-center min-w-[100px]">
+                            <div class="text-2xl font-bold text-white" id="pending-count">0</div>
+                            <div class="text-xs text-white/80">Pendentes</div>
+                        </div>
+                        <div class="stat-card rounded-xl p-4 text-center min-w-[100px]">
+                            <div class="text-2xl font-bold text-white" id="completed-count">0</div>
+                            <div class="text-xs text-white/80">Concluídas</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Container do Checklist -->
+        <main class="max-w-6xl mx-auto">
+            
+            <!-- Barra de Busca e Filtros -->
+            <div class="card-glass rounded-2xl p-4 mb-6 card-3d">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <input 
+                        type="text" 
+                        id="search-input" 
+                        placeholder="🔍 Buscar tarefas..." 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                    >
+                    <select 
+                        id="filter-priority" 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                    >
+                        <option value="all">Todas Prioridades</option>
+                        <option value="alta">Alta</option>
+                        <option value="media">Média</option>
+                        <option value="baixa">Baixa</option>
+                    </select>
+                    <select 
+                        id="filter-category" 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                    >
+                        <option value="all">Todas Categorias</option>
+                        <option value="trabalho">💼 Trabalho</option>
+                        <option value="pessoal">👤 Pessoal</option>
+                        <option value="saude">💪 Saúde</option>
+                        <option value="estudos">📚 Estudos</option>
+                        <option value="compras">🛒 Compras</option>
+                        <option value="outros">📌 Outros</option>
+                    </select>
+                    <button 
+                        id="clear-filters-btn"
+                        class="p-3 bg-gray-600 text-white rounded-lg shadow-lg hover:bg-gray-700 transition-all duration-300 transform hover:scale-105"
+                    >
+                        Limpar Filtros
+                    </button>
+                </div>
+            </div>
+
+            <!-- Formulário de Nova Tarefa -->
+            <div class="card-glass rounded-2xl p-6 mb-6 card-3d">
+                <form id="task-form" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                    <input 
+                        type="text" 
+                        id="task-input" 
+                        placeholder="➕ Nova tarefa..." 
+                        class="input-3d md:col-span-2 p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                        required
+                    >
+                    <select 
+                        id="task-priority" 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                    >
+                        <option value="media">Média</option>
+                        <option value="alta">Alta</option>
+                        <option value="baixa">Baixa</option>
+                    </select>
+                    <select 
+                        id="task-category" 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                    >
+                        <option value="outros">📌 Outros</option>
+                        <option value="trabalho">💼 Trabalho</option>
+                        <option value="pessoal">👤 Pessoal</option>
+                        <option value="saude">💪 Saúde</option>
+                        <option value="estudos">📚 Estudos</option>
+                        <option value="compras">🛒 Compras</option>
+                    </select>
+                    <input 
+                        type="date" 
+                        id="task-deadline" 
+                        class="input-3d p-3 rounded-lg border-0 shadow-lg focus:ring-4 focus:ring-blue-400 focus:outline-none bg-white/90"
+                        title="Prazo (opcional)"
+                    >
+                    <button 
+                        type="submit" 
+                        class="p-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white rounded-lg shadow-lg hover:from-blue-700 hover:to-purple-700 transition-all duration-300 transform hover:scale-105 focus:outline-none focus:ring-4 focus:ring-blue-400 font-bold"
+                    >
+                        Adicionar
+                    </button>
+                </form>
+            </div>
+
+            <!-- Seção de Tarefas -->
+            <div id="tasks-container" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Coluna: Pendentes -->
+                <div class="drop-zone">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-white drop-shadow-lg">📋 Pendentes</h2>
+                        <span class="text-white bg-red-500 px-3 py-1 rounded-full text-sm font-bold" id="pending-badge">0</span>
+                    </div>
+                    <div id="pending-list" class="space-y-3 min-h-[200px]">
+                        <!-- Tarefas pendentes serão inseridas aqui -->
+                    </div>
+                </div>
+
+                <!-- Coluna: Concluídas -->
+                <div class="drop-zone">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-white drop-shadow-lg">✅ Concluídas</h2>
+                        <div class="flex gap-2">
+                            <span class="text-white bg-green-500 px-3 py-1 rounded-full text-sm font-bold" id="completed-badge">0</span>
+                            <button 
+                                id="clear-completed-btn" 
+                                title="Limpar concluídas" 
+                                class="p-2 text-white bg-red-600 rounded-full shadow-md hover:bg-red-700 transition-all duration-300 transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-red-500"
+                            >
+                                <i data-lucide="trash-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="completed-list" class="space-y-3 min-h-[200px]">
+                        <!-- Tarefas concluídas serão inseridas aqui -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Botões de Ação -->
+            <div class="mt-6 flex flex-wrap gap-4 justify-center">
+                <button 
+                    id="export-btn"
+                    class="card-glass-dark px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 font-semibold"
+                    title="Exportar tarefas"
+                >
+                    📥 Exportar
+                </button>
+                <button 
+                    id="import-btn"
+                    class="card-glass-dark px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 font-semibold"
+                    title="Importar tarefas"
+                >
+                    📤 Importar
+                </button>
+                <input type="file" id="import-file" accept=".json" class="hidden">
+            </div>
+            
+        </main>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Elementos da UI
+            const taskForm = document.getElementById('task-form');
+            const taskInput = document.getElementById('task-input');
+            const taskPriority = document.getElementById('task-priority');
+            const taskCategory = document.getElementById('task-category');
+            const taskDeadline = document.getElementById('task-deadline');
+            const pendingList = document.getElementById('pending-list');
+            const completedList = document.getElementById('completed-list');
+            const clearCompletedBtn = document.getElementById('clear-completed-btn');
+            const searchInput = document.getElementById('search-input');
+            const filterPriority = document.getElementById('filter-priority');
+            const filterCategory = document.getElementById('filter-category');
+            const clearFiltersBtn = document.getElementById('clear-filters-btn');
+            const exportBtn = document.getElementById('export-btn');
+            const importBtn = document.getElementById('import-btn');
+            const importFile = document.getElementById('import-file');
+            const backgroundImage = document.getElementById('backgroundImage');
+            const backgroundContainer = document.getElementById('backgroundContainer');
+
+            // Estado
+            let tasks = [];
+            let currentFilter = { search: '', priority: 'all', category: 'all' };
+            let draggedElement = null;
+
+            // Funções de LocalStorage
+            function loadTasks() {
+                const storedTasks = localStorage.getItem('dailyTasks');
+                if (storedTasks) {
+                    tasks = JSON.parse(storedTasks);
+                }
+            }
+
+            function saveTasks() {
+                localStorage.setItem('dailyTasks', JSON.stringify(tasks));
+                updateStats();
+            }
+
+            // Funções de Prioridade e Categoria
+            function getPriorityClass(priority) {
+                switch (priority) {
+                    case 'alta': return 'bg-red-200 text-red-800 border-red-300';
+                    case 'media': return 'bg-yellow-200 text-yellow-800 border-yellow-300';
+                    case 'baixa': return 'bg-green-200 text-green-800 border-green-300';
+                    default: return 'bg-gray-200 text-gray-800 border-gray-300';
+                }
+            }
+
+            function getCategoryEmoji(category) {
+                const emojis = {
+                    'trabalho': '💼',
+                    'pessoal': '👤',
+                    'saude': '💪',
+                    'estudos': '📚',
+                    'compras': '🛒',
+                    'outros': '📌'
+                };
+                return emojis[category] || '📌';
+            }
+
+            function getCategoryColor(category) {
+                const colors = {
+                    'trabalho': 'bg-blue-100 text-blue-800 border-blue-300',
+                    'pessoal': 'bg-purple-100 text-purple-800 border-purple-300',
+                    'saude': 'bg-green-100 text-green-800 border-green-300',
+                    'estudos': 'bg-orange-100 text-orange-800 border-orange-300',
+                    'compras': 'bg-pink-100 text-pink-800 border-pink-300',
+                    'outros': 'bg-gray-100 text-gray-800 border-gray-300'
+                };
+                return colors[category] || 'bg-gray-100 text-gray-800 border-gray-300';
+            }
+
+            function formatDate(dateString) {
+                if (!dateString) return '';
+                const date = new Date(dateString);
+                const today = new Date();
+                const tomorrow = new Date(today);
+                tomorrow.setDate(tomorrow.getDate() + 1);
+                
+                if (date.toDateString() === today.toDateString()) {
+                    return 'Hoje';
+                } else if (date.toDateString() === tomorrow.toDateString()) {
+                    return 'Amanhã';
+                } else if (date < today) {
+                    return 'Vencida';
+                } else {
+                    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+                }
+            }
+
+            function isOverdue(deadline) {
+                if (!deadline) return false;
+                return new Date(deadline) < new Date() && new Date(deadline).toDateString() !== new Date().toDateString();
+            }
+
+            // Filtros
+            function filterTasks() {
+                return tasks.filter(task => {
+                    const matchesSearch = task.text.toLowerCase().includes(currentFilter.search.toLowerCase());
+                    const matchesPriority = currentFilter.priority === 'all' || task.priority === currentFilter.priority;
+                    const matchesCategory = currentFilter.category === 'all' || task.category === currentFilter.category;
+                    return matchesSearch && matchesPriority && matchesCategory;
+                });
+            }
+
+            // Renderização
+            function renderAllTasks() {
+                pendingList.innerHTML = '';
+                completedList.innerHTML = '';
+
+                const filteredTasks = filterTasks();
+                const pendingTasks = filteredTasks.filter(t => t.status === 'pending');
+                const completedTasks = filteredTasks.filter(t => t.status === 'completed');
+
+                if (pendingTasks.length === 0 && currentFilter.search === '' && currentFilter.priority === 'all' && currentFilter.category === 'all') {
+                    pendingList.innerHTML = '<p class="text-white/80 italic text-center py-8">Nenhuma tarefa pendente. Adicione uma nova!</p>';
+                } else if (pendingTasks.length === 0) {
+                    pendingList.innerHTML = '<p class="text-white/80 italic text-center py-8">Nenhuma tarefa encontrada com os filtros aplicados.</p>';
+                }
+
+                if (completedTasks.length === 0) {
+                    completedList.innerHTML = '<p class="text-white/80 italic text-center py-8">Nenhuma tarefa concluída ainda.</p>';
+                }
+
+                [...pendingTasks, ...completedTasks].forEach((task, index) => {
+                    const taskElement = createTaskElement(task);
+                    taskElement.style.animationDelay = `${index * 0.05}s`;
+                    taskElement.classList.add('animate-slide-in');
+
+                    if (task.status === 'pending') {
+                        pendingList.appendChild(taskElement);
+                    } else {
+                        completedList.appendChild(taskElement);
+                    }
+                });
+
+                lucide.createIcons();
+                updateStats();
+            }
+
+            function createTaskElement(task) {
+                const { id, text, priority, status, category, deadline, createdAt } = task;
+                const isCompleted = status === 'completed';
+                const overdue = isOverdue(deadline) && !isCompleted;
+
+                const taskElement = document.createElement('div');
+                taskElement.className = `task-item task-card-3d card-glass-dark p-4 rounded-lg shadow-md flex flex-col gap-2`;
+                taskElement.setAttribute('data-id', id);
+                taskElement.draggable = true;
+
+                if (status === 'pending' && priority === 'alta') {
+                    taskElement.classList.add('priority-alta-pending', 'border-2', 'border-red-400');
+                }
+
+                if (overdue) {
+                    taskElement.classList.add('border-2', 'border-red-500');
+                }
+
+                const deadlineText = deadline ? formatDate(deadline) : '';
+                const deadlineClass = overdue ? 'text-red-600 font-bold' : 'text-gray-600';
+
+                taskElement.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex-grow flex items-start gap-3 min-w-0">
+                            <button 
+                                class="toggle-status-btn flex-shrink-0 w-6 h-6 rounded-full border-2 ${isCompleted ? 'bg-green-500 border-green-500' : 'border-gray-400 hover:border-green-500'} transition-all mt-1" 
+                                title="${isCompleted ? 'Marcar como pendente' : 'Marcar como concluída'}"
+                            >
+                                ${isCompleted ? '<i data-lucide="check" class="w-4 h-4 mx-auto text-white"></i>' : ''}
+                            </button>
+                            
+                            <div class="flex-grow min-w-0">
+                                <p class="font-medium text-gray-900 ${isCompleted ? 'line-through text-gray-500' : ''} break-words">
+                                    ${text}
+                                </p>
+                                <div class="flex flex-wrap gap-2 mt-2">
+                                    <span class="category-badge border ${getPriorityClass(priority)}">
+                                        ${priority.charAt(0).toUpperCase() + priority.slice(1)}
+                                    </span>
+                                    <span class="category-badge border ${getCategoryColor(category)}">
+                                        ${getCategoryEmoji(category)} ${category.charAt(0).toUpperCase() + category.slice(1)}
+                                    </span>
+                                    ${deadlineText ? `<span class="category-badge border ${deadlineClass}">
+                                        📅 ${deadlineText}
+                                    </span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button 
+                            class="delete-btn flex-shrink-0 p-2 text-gray-500 hover:text-red-600 hover:bg-red-100 rounded-full transition-all"
+                            title="Excluir tarefa"
+                        >
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                `;
+
+                // Eventos
+                taskElement.querySelector('.toggle-status-btn').addEventListener('click', () => {
+                    toggleTaskStatus(id);
+                });
+
+                taskElement.querySelector('.delete-btn').addEventListener('click', () => {
+                    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+                        deleteTask(id);
+                    }
+                });
+
+                // Drag and Drop
+                taskElement.addEventListener('dragstart', (e) => {
+                    draggedElement = taskElement;
+                    taskElement.classList.add('dragging');
+                    e.dataTransfer.effectAllowed = 'move';
+                });
+
+                taskElement.addEventListener('dragend', () => {
+                    taskElement.classList.remove('dragging');
+                    document.querySelectorAll('.drop-zone').forEach(zone => {
+                        zone.classList.remove('drag-over');
+                    });
+                });
+
+                return taskElement;
+            }
+
+            // Funções de Tarefas
+            function addTask(e) {
+                e.preventDefault();
+                const text = taskInput.value.trim();
+                const priority = taskPriority.value;
+                const category = taskCategory.value;
+                const deadline = taskDeadline.value || null;
+
+                if (text === '') return;
+
+                const newTask = {
+                    id: Date.now(),
+                    text: text,
+                    priority: priority,
+                    category: category,
+                    deadline: deadline,
+                    status: 'pending',
+                    createdAt: new Date().toISOString()
+                };
+
+                tasks.push(newTask);
+                saveTasks();
+                renderAllTasks();
+                
+                taskInput.value = '';
+                taskDeadline.value = '';
+                taskInput.focus();
+            }
+
+            function toggleTaskStatus(id) {
+                const task = tasks.find(t => t.id === id);
+                if (task) {
+                    task.status = task.status === 'pending' ? 'completed' : 'pending';
+                    if (task.status === 'completed') {
+                        task.completedAt = new Date().toISOString();
+                    }
+                    saveTasks();
+                    renderAllTasks();
+                }
+            }
+
+            function deleteTask(id) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderAllTasks();
+            }
+
+            function clearCompletedTasks() {
+                if (confirm('Tem certeza que deseja limpar todas as tarefas concluídas?')) {
+                    tasks = tasks.filter(t => t.status === 'pending');
+                    saveTasks();
+                    renderAllTasks();
+                }
+            }
+
+            function updateStats() {
+                const total = tasks.length;
+                const pending = tasks.filter(t => t.status === 'pending').length;
+                const completed = tasks.filter(t => t.status === 'completed').length;
+
+                document.getElementById('total-tasks').textContent = total;
+                document.getElementById('pending-count').textContent = pending;
+                document.getElementById('completed-count').textContent = completed;
+                document.getElementById('pending-badge').textContent = pending;
+                document.getElementById('completed-badge').textContent = completed;
+            }
+
+            // Filtros
+            searchInput.addEventListener('input', (e) => {
+                currentFilter.search = e.target.value;
+                renderAllTasks();
+            });
+
+            filterPriority.addEventListener('change', (e) => {
+                currentFilter.priority = e.target.value;
+                renderAllTasks();
+            });
+
+            filterCategory.addEventListener('change', (e) => {
+                currentFilter.category = e.target.value;
+                renderAllTasks();
+            });
+
+            clearFiltersBtn.addEventListener('click', () => {
+                currentFilter = { search: '', priority: 'all', category: 'all' };
+                searchInput.value = '';
+                filterPriority.value = 'all';
+                filterCategory.value = 'all';
+                renderAllTasks();
+            });
+
+            // Export/Import
+            exportBtn.addEventListener('click', () => {
+                const dataStr = JSON.stringify(tasks, null, 2);
+                const dataBlob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(dataBlob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `checklist-${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+                URL.revokeObjectURL(url);
+            });
+
+            importBtn.addEventListener('click', () => {
+                importFile.click();
+            });
+
+            importFile.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    try {
+                        const importedTasks = JSON.parse(event.target.result);
+                        if (Array.isArray(importedTasks)) {
+                            if (confirm(`Importar ${importedTasks.length} tarefas? Isso substituirá suas tarefas atuais.`)) {
+                                tasks = importedTasks;
+                                saveTasks();
+                                renderAllTasks();
+                            }
+                        } else {
+                            alert('Arquivo inválido!');
+                        }
+                    } catch (error) {
+                        alert('Erro ao importar arquivo!');
+                    }
+                };
+                reader.readAsText(file);
+                importFile.value = '';
+            });
+
+            // Drag and Drop entre listas
+            [pendingList, completedList].forEach(list => {
+                list.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    list.parentElement.classList.add('drag-over');
+                });
+
+                list.addEventListener('dragleave', () => {
+                    list.parentElement.classList.remove('drag-over');
+                });
+
+                list.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    list.parentElement.classList.remove('drag-over');
+                    
+                    if (draggedElement) {
+                        const taskId = parseInt(draggedElement.getAttribute('data-id'));
+                        const task = tasks.find(t => t.id === taskId);
+                        
+                        if (task) {
+                            const newStatus = list.id === 'pending-list' ? 'pending' : 'completed';
+                            if (task.status !== newStatus) {
+                                task.status = newStatus;
+                                if (newStatus === 'completed') {
+                                    task.completedAt = new Date().toISOString();
+                                }
+                                saveTasks();
+                                renderAllTasks();
+                            }
+                        }
+                    }
+                });
+            });
+
+            // Inicialização
+            taskForm.addEventListener('submit', addTask);
+            clearCompletedBtn.addEventListener('click', clearCompletedTasks);
+            loadTasks();
+            renderAllTasks();
+
+            // Adicionar partículas flutuantes
+            function createParticle() {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                particle.style.animationDelay = Math.random() * 5 + 's';
+                backgroundContainer.appendChild(particle);
+                
+                setTimeout(() => {
+                    particle.remove();
+                }, 20000);
+            }
+
+            // Criar partículas periodicamente (menos partículas no mobile)
+            const isMobile = window.innerWidth < 640;
+            setInterval(createParticle, isMobile ? 4000 : 2000);
+
+            // Efeito Parallax com Mouse (reduzido no mobile para melhor performance)
+            document.addEventListener('mousemove', (e) => {
+                if (!isMobile) {
+                    const x = (e.clientX / window.innerWidth - 0.5) * 20;
+                    const y = (e.clientY / window.innerHeight - 0.5) * 20;
+                    backgroundImage.style.transform = `translate(${x}px, ${y}px) scale(1.1)`;
+                }
+            });
+
+            // Registrar Service Worker para PWA
+            if ('serviceWorker' in navigator) {
+                window.addEventListener('load', () => {
+                    navigator.serviceWorker.register('/service-worker.js', { scope: '/' })
+                        .then((registration) => {
+                            console.log('Service Worker registrado com sucesso:', registration.scope);
+                        })
+                        .catch((error) => {
+                            console.log('Falha ao registrar Service Worker:', error);
+                        });
+                });
+            }
+
+            // Detectar instalação PWA
+            let deferredPrompt;
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredPrompt = e;
+                
+                // Criar botão de instalação
+                const installBtn = document.createElement('button');
+                installBtn.className = 'card-glass-dark px-6 py-3 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 font-semibold fixed bottom-4 right-4 z-50';
+                installBtn.innerHTML = '📱 Instalar App';
+                installBtn.style.display = 'none';
+                document.body.appendChild(installBtn);
+
+                installBtn.addEventListener('click', () => {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            console.log('Usuário aceitou instalar o app');
+                        }
+                        deferredPrompt = null;
+                        installBtn.remove();
+                    });
+                });
+
+                // Mostrar botão após 3 segundos
+                setTimeout(() => {
+                    installBtn.style.display = 'block';
+                }, 3000);
+            });
+
+            // Detectar se já está instalado
+            window.addEventListener('appinstalled', () => {
+                console.log('PWA instalado com sucesso');
+            });
+        });
+    </script>
+</body>
+</html>

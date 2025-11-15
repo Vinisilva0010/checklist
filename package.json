@@ -1,0 +1,23 @@
+{
+  "name": "checklist-diario-3d",
+  "version": "1.0.0",
+  "description": "Checklist Diário 3D - Organize seu dia com um checklist moderno e interativo",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "checklist",
+    "pwa",
+    "productivity",
+    "3d"
+  ],
+  "author": "Vinisilva0010",
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "vite-plugin-pwa": "^0.17.0"
+  }
+}
